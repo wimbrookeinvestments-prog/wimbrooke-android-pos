@@ -22,6 +22,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Bundle offline web dependencies
+        run: |
+          mkdir -p app/src/main/assets/vendor/webfonts
+          curl -fLsS https://cdn.tailwindcss.com -o app/src/main/assets/vendor/tailwind.js
+          curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css -o /tmp/fontawesome.css
+          sed 's#../webfonts/#file:///android_asset/vendor/webfonts/#g' /tmp/fontawesome.css > app/src/main/assets/vendor/fontawesome.css
+          curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-solid-900.woff2 -o app/src/main/assets/vendor/webfonts/fa-solid-900.woff2
+          curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-regular-400.woff2 -o app/src/main/assets/vendor/webfonts/fa-regular-400.woff2
+          curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-brands-400.woff2 -o app/src/main/assets/vendor/webfonts/fa-brands-400.woff2
+          curl -fLsS https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js -o app/src/main/assets/vendor/xlsx.full.min.js
+          curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/vendor/jspdf.umd.min.js
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4

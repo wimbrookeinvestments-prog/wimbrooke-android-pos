@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
    splashView.animate().alpha(0f).setDuration(550).withEndAction(()->{if(splashView!=null&&splashView.getParent()==appRoot)appRoot.removeView(splashView);}).start();
   }
  }
-\n
+
  static final String LOCAL_KEY_ALIAS="WimbrookeLocalDataKeyV1";
  static class LocalDb extends SQLiteOpenHelper {
   LocalDb(Context c){super(c,"wimbrooke_local.db",null,1);}

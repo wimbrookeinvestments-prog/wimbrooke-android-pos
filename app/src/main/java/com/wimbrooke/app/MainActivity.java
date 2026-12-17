@@ -95,8 +95,9 @@ public class MainActivity extends Activity {
         });
        }
        @Override public void onPageFinished(WebView view,String url){
-        if(Build.VERSION.SDK_INT>=23)view.postVisualStateCallback(1,new WebView.VisualStateCallback(){@Override public void onComplete(long requestId){view.postDelayed(()->capture(),350);}});
-        else view.postDelayed(()->capture(),700);
+        // Avoid VisualStateCallback: some off-screen WebView implementations never
+        // deliver it, leaving the print bridge waiting until its timeout.
+        view.postDelayed(()->capture(),900);
        }
        @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame()){failure[0]=new IOException("Receipt page failed to render: "+error.getDescription());if(!captured){captured=true;view.destroy();latch.countDown();}}}
       });

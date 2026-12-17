@@ -2641,7 +2641,7 @@ async function ensureBusinessPdfLibrary(){
  if(window.jspdf&&window.jspdf.jsPDF)return;
  if(window.__wpPdfLoadPromise)return window.__wpPdfLoadPromise;
  window.__wpPdfLoadPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";script.async=true;
+  const script=document.createElement("script");script.src="file:///android_asset/vendor/jspdf.umd.min.js";script.async=true;
   script.onload=()=>window.jspdf&&window.jspdf.jsPDF?resolve():reject(new Error("PDF library did not initialise."));
   script.onerror=()=>reject(new Error("PDF library is unavailable. Reconnect and try again."));
   document.head.appendChild(script);

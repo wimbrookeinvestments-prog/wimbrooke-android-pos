@@ -64,7 +64,52 @@ public class MainActivity extends Activity {
   @JavascriptInterface public String disconnect(){try{if(socket!=null)socket.close();}catch(Exception ignored){}socket=null;printer=null;return result(true,null).toString();}
   @JavascriptInterface public String getStatus(){JSONObject j=result(true,null);try{j.put("connected",socket!=null&&socket.isConnected());j.put("name",printer==null?"":printer.getName());}catch(Exception ignored){}return j.toString();}
     @JavascriptInterface public String printReceipt(String html,String paper,String width){return printReceiptHtml(html,paper,width);}
-    @JavascriptInterface public String printReceiptHtml(String html,String paper,String width){try{if(socket==null||!socket.isConnected())return result(false,"Connect a Bluetooth printer first").toString();final Bitmap[] rendered=new Bitmap[1];final Exception[] failure=new Exception[1];final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);runOnUiThread(()->{try{WebView w=new WebView(MainActivity.this);w.setBackgroundColor(Color.WHITE);w.getSettings().setJavaScriptEnabled(false);w.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){try{int px=576;try{String v=width.replaceAll("[^0-9.]","");if(!v.isEmpty())px=Math.max(100,Math.min(1200,(int)Math.ceil(Double.parseDouble(v))));}catch(Exception ignored){}view.measure(View.MeasureSpec.makeMeasureSpec(px,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));int h=Math.max(1,Math.min(12000,view.getMeasuredHeight()));view.layout(0,0,px,h);Bitmap bm=Bitmap.createBitmap(px,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bm);canvas.drawColor(Color.WHITE);view.draw(canvas);rendered[0]=bm;}catch(Exception e){failure[0]=e;}finally{view.destroy();latch.countDown();}}});w.loadDataWithBaseURL(URL,html,"text/html","UTF-8",null);}catch(Exception e){failure[0]=e;latch.countDown();}});if(!latch.await(20,java.util.concurrent.TimeUnit.SECONDS)||rendered[0]==null)throw new IOException(failure[0]==null?"Receipt rendering timed out":failure[0].getMessage());Bitmap original=rendered[0];int targetWidth="58".equals(paper)?384:("110".equals(paper)?832:576);int targetHeight=Math.max(1,Math.round(original.getHeight()*(targetWidth/(float)original.getWidth())));Bitmap src=Bitmap.createScaledBitmap(original,targetWidth,targetHeight,true);if(src!=original)original.recycle();int w=src.getWidth(),h=src.getHeight(),bytesPerRow=(w+7)/8;OutputStream out=socket.getOutputStream();out.write(new byte[]{27,64});for(int y=0;y<h;y+=256){int rows=Math.min(256,h-y);byte[] data=new byte[bytesPerRow*rows];for(int yy=0;yy<rows;yy++)for(int x=0;x<w;x++){int color=src.getPixel(x,y+yy);int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;if(gray<180)data[yy*bytesPerRow+x/8]|=(byte)(0x80>>(x%8));}out.write(new byte[]{29,118,48,0,(byte)(bytesPerRow&255),(byte)((bytesPerRow>>8)&255),(byte)(rows&255),(byte)((rows>>8)&255)});out.write(data);}out.write(new byte[]{10,10,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();}catch(Exception e){return result(false,e.getMessage()).toString();}}
+    @JavascriptInterface public String printReceiptHtml(String html,String paper,String width){
+   try{
+    if(html==null||html.trim().isEmpty())return result(false,"Receipt content is empty; no printable HTML was received").toString();
+    if(socket==null||!socket.isConnected())return result(false,"Connect a Bluetooth printer first").toString();
+    String p=paper==null?"":paper.replaceAll("[^0-9]","");
+    final int targetWidth="58".equals(p)?384:("110".equals(p)?832:576);
+    final Bitmap[] rendered=new Bitmap[1];final Exception[] failure=new Exception[1];
+    final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+    runOnUiThread(()->{
+     try{
+      WebView w=new WebView(MainActivity.this);w.setBackgroundColor(Color.WHITE);w.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+      WebSettings settings=w.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDefaultTextEncodingName("UTF-8");settings.setUseWideViewPort(false);settings.setLoadWithOverviewMode(false);
+      w.setWebViewClient(new WebViewClient(){
+       private boolean captured=false;
+       private void capture(){
+        if(captured)return;captured=true;
+        w.evaluateJavascript("(function(){return Math.max(document.body?document.body.scrollHeight:0,document.documentElement?document.documentElement.scrollHeight:0,document.body?document.body.offsetHeight:0)})()",value->{
+         try{
+          int docHeight=1;try{docHeight=(int)Math.ceil(Double.parseDouble(value.replace("\"","")));}catch(Exception ignored){}
+          w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+          int h=Math.max(1,Math.min(12000,Math.max(docHeight,w.getMeasuredHeight())));
+          if(h<=1)throw new IOException("Receipt HTML rendered with no height");
+          w.layout(0,0,targetWidth,h);w.setDrawingCacheEnabled(false);
+          Bitmap bm=Bitmap.createBitmap(targetWidth,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bm);canvas.drawColor(Color.WHITE);w.draw(canvas);
+          boolean hasInk=false;for(int y=0;y<h&&!hasInk;y+=Math.max(1,h/40))for(int x=0;x<targetWidth;x+=Math.max(1,targetWidth/40)){if(Color.red(bm.getPixel(x,y))<235){hasInk=true;break;}}
+          if(!hasInk){bm.recycle();throw new IOException("Receipt rendered blank. Check the receipt HTML/template sent by the web app.");}
+          rendered[0]=bm;
+         }catch(Exception e){failure[0]=e;}finally{w.destroy();latch.countDown();}
+        });
+       }
+       @Override public void onPageFinished(WebView view,String url){
+        if(Build.VERSION.SDK_INT>=23)view.postVisualStateCallback(1,new WebView.VisualStateCallback(){@Override public void onComplete(long requestId){view.postDelayed(()->capture(),350);}});
+        else view.postDelayed(()->capture(),700);
+       }
+       @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame()){failure[0]=new IOException("Receipt page failed to render: "+error.getDescription());if(!captured){captured=true;view.destroy();latch.countDown();}}}
+      });
+      w.loadDataWithBaseURL(URL,html,"text/html","UTF-8",null);
+     }catch(Exception e){failure[0]=e;latch.countDown();}
+    });
+    if(!latch.await(25,java.util.concurrent.TimeUnit.SECONDS)||rendered[0]==null)throw new IOException(failure[0]==null?"Receipt rendering timed out":failure[0].getMessage());
+    Bitmap src=rendered[0];int w=src.getWidth(),h=src.getHeight(),bytesPerRow=(w+7)/8;OutputStream out=socket.getOutputStream();
+    out.write(new byte[]{27,64});
+    for(int y=0;y<h;y+=256){int rows=Math.min(256,h-y);byte[] data=new byte[bytesPerRow*rows];for(int yy=0;yy<rows;yy++)for(int x=0;x<w;x++){int color=src.getPixel(x,y+yy);int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;if(gray<190)data[yy*bytesPerRow+x/8]|=(byte)(0x80>>(x%8));}out.write(new byte[]{29,118,48,0,(byte)(bytesPerRow&255),(byte)((bytesPerRow>>8)&255),(byte)(rows&255),(byte)((rows>>8)&255)});out.write(data);}
+    out.write(new byte[]{10,10,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();
+   }catch(Exception e){return result(false,e.getMessage()==null?"Receipt printing failed":e.getMessage()).toString();}
+  }
  }
  @Override protected void onDestroy(){try{if(discoveryReceiver!=null)unregisterReceiver(discoveryReceiver);}catch(Exception ignored){}try{if(socket!=null)socket.close();}catch(Exception ignored){}if(web!=null)web.destroy();super.onDestroy();}
  @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==BT_REQ){final boolean granted=btPerm();if(web!=null)web.post(()->web.evaluateJavascript("if(window.wpBluetoothPermissionResult)window.wpBluetoothPermissionResult("+granted+");",null));}}

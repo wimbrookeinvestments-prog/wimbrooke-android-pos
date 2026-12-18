@@ -26,8 +26,8 @@ function transpile(source, filename) {
 
 // Convert inline application scripts for the Android 9 / Chromium 66 WebView.
 // External XLSX and jsPDF distributions are already published with legacy-browser support.
-const output = html.replace(/(<script\\b[^>]*>)([\\s\\S]*?)(<\\/script\\s*>)/gi, (whole, open, body, close) => {
-  if (!body.trim() || /\\bsrc\\s*=|\\btype\\s*=\\s*["']application\\/(?:json|ld\\+json)["']/i.test(open)) return whole;
+const output = html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi, (whole, open, body, close) => {
+  if (!body.trim() || /\bsrc\s*=|\btype\s*=\s*["']application\/(?:json|ld\+json)["']/i.test(open)) return whole;
   transformed++;
   return open + transpile(body, htmlPath + ':inline') + close;
 });

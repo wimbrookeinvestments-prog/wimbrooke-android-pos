@@ -647,7 +647,7 @@ function startAdminLiveRefresh(){if(wpAdminLiveTimer)clearInterval(wpAdminLiveTi
               showToast("Test workspace initialised. Select your branch to continue.");
             }
           } else {
-            if (!response.ok) throw new Error("Unable to load shared POS data");
+            if (!response.ok) { let failureBody=""; try { failureBody=await response.text(); } catch (_) {} throw new Error("POS workspace request failed (HTTP "+response.status+"): "+String(failureBody||response.statusText||"No response details").slice(0,220)); }
             data = await response.json();
           }
           const branch=String((user&&user.branch)||data.state?.activeBranch||localCatalogueBackup.activeBranch||"");
@@ -701,7 +701,7 @@ function startAdminLiveRefresh(){if(wpAdminLiveTimer)clearInterval(wpAdminLiveTi
         wpAppStarted = false;
         if (shell) shell.style.display = "none";
         if (screen) screen.style.display = "flex";
-        throw new Error("Sign-in succeeded, but business data could not be loaded. Please check your connection and try again. Your login details have been kept.");
+        throw new Error("Business data load failed: "+String(err&&err.message||err||"Unknown error").slice(0,260)+". Your login details and saved data have been kept.");
       } finally {
         wpDataLoading = false;
       }

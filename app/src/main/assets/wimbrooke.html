@@ -2869,14 +2869,17 @@ function wpBluetoothUpdate(){
  const data=wpBluetoothParse(native.getDevices());
  const select=document.getElementById('wp-bt-device');
  if(select){
-  const current=select.value;
-  const devices=Array.isArray(data.devices)?data.devices:[];
-  select.innerHTML='<option value="">Select a paired or discovered printer</option>'+devices.map(d=>'<option value="'+String(d.address||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+String(d.name||'Bluetooth device').replace(/&/g,'&amp;').replace(/</g,'&lt;')+' · '+(d.paired?'Paired':'Found')+'</option>').join('');
-  if(devices.some(d=>d.address===current))select.value=current;
+  const current=select.value,devices=Array.isArray(data.devices)?data.devices:[];
+  const signature=devices.map(d=>[d.address,d.name,d.paired,d.recent].join('|')).join(';;');
+  if(signature!==wpBluetoothDeviceSignature){
+   wpBluetoothDeviceSignature=signature;
+   select.innerHTML='<option value="">Select a paired or discovered printer</option>'+devices.map(d=>'<option value="'+String(d.address||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+String(d.name||'Bluetooth device').replace(/&/g,'&amp;').replace(/</g,'&lt;')+' · '+(d.recent?'Recent':d.paired?'Paired':'Found')+'</option>').join('');
+   if(devices.some(d=>d.address===current))select.value=current;
+  }
  }
  const status=wpBluetoothParse(native.getStatus());
  const label=document.getElementById('wp-bt-status');
- if(label)label.textContent=status.status||data.status||'Not connected';
+ if(label)label.textContent=status.connected?'Connected to '+(status.name||'printer'):(data.discovering?'Scanning for devices…':'Not connected');
  const dot=document.getElementById('wp-bt-dot');
  if(dot)dot.style.background=status.connected?'#22c55e':'#8290a6';
  const connected=!!status.connected;
@@ -2891,21 +2894,23 @@ function wpBluetoothScan(){
   if(typeof native.hasPermissions==='function'&&!native.hasPermissions()){native.requestPermissions();wpBluetoothMessage('Allow nearby-device access to scan for printers.');return;}
   const result=wpBluetoothParse(native.startDiscovery());
   if(!result.ok){wpBluetoothMessage(result.error||'Allow Bluetooth access, then scan again.');return;}
+  wpBluetoothUpdate();
   wpBluetoothMessage('Scanning for nearby Bluetooth printers…');
   if(wpBluetoothRefreshTimer)clearInterval(wpBluetoothRefreshTimer);
-  wpBluetoothRefreshTimer=setInterval(wpBluetoothUpdate,1200);
-  setTimeout(()=>{if(wpBluetoothRefreshTimer){clearInterval(wpBluetoothRefreshTimer);wpBluetoothRefreshTimer=null;}wpBluetoothUpdate();},16000);
+  if(wpBluetoothScanStopTimer)clearTimeout(wpBluetoothScanStopTimer);
+  wpBluetoothRefreshTimer=setInterval(wpBluetoothUpdate,2200);
+  wpBluetoothScanStopTimer=setTimeout(()=>{if(wpBluetoothRefreshTimer){clearInterval(wpBluetoothRefreshTimer);wpBluetoothRefreshTimer=null;}wpBluetoothUpdate();},18000);
  }catch(e){wpBluetoothMessage(e.message||'Could not start Bluetooth scan.');}
 }
 function wpBluetoothConnect(){
  const native=wpBluetoothNative(),select=document.getElementById('wp-bt-device');
  if(!native||!select||!select.value){wpBluetoothMessage('Select a Bluetooth printer first.');return;}
  const result=wpBluetoothParse(native.connect(select.value));
- if(!result.ok){wpBluetoothMessage(result.error||'Could not connect to printer.');return;}
- wpBluetoothMessage('Connecting to printer…');
+ if(!result.ok){wpBluetoothMessage(result.error||'Could not connect to printer.');wpBluetoothUpdate();return;}
  if(wpBluetoothRefreshTimer)clearInterval(wpBluetoothRefreshTimer);
- wpBluetoothRefreshTimer=setInterval(wpBluetoothUpdate,700);
- setTimeout(()=>{if(wpBluetoothRefreshTimer){clearInterval(wpBluetoothRefreshTimer);wpBluetoothRefreshTimer=null;}wpBluetoothUpdate();},18000);
+ if(wpBluetoothScanStopTimer)clearTimeout(wpBluetoothScanStopTimer);
+ wpBluetoothRefreshTimer=null;wpBluetoothUpdate();
+ wpBluetoothMessage('Bluetooth printer connected and saved to Recent devices.');
 }
 function wpBluetoothDisconnect(){
  const native=wpBluetoothNative();if(!native)return;

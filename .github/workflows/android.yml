@@ -1,5 +1,5 @@
 name: Android APK
-# Build the responsive app and asynchronous receipt renderer on every main push.
+# Build responsive UI, stable Bluetooth device history, and asynchronous receipt renderer on every main push.
 on:
   push:
     branches: [main]

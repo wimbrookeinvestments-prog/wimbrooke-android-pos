@@ -142,12 +142,13 @@ public class MainActivity extends Activity {
     runOnUiThread(()->{
      try{
       WebView w=new WebView(MainActivity.this);w.setBackgroundColor(Color.WHITE);w.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-      // Attach the renderer to the window: unattached WebViews can report page-finished
-      // while still producing a blank bitmap on some Android WebView versions.
-      View decor=getWindow().getDecorView();
-      if(!(decor instanceof ViewGroup))throw new IOException("Android receipt renderer could not attach to the app window");
-      w.setAlpha(1f);w.setX(-targetWidth-32);w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-      ((ViewGroup)decor).addView(w,new FrameLayout.LayoutParams(targetWidth,1,Gravity.TOP|Gravity.START));
+      // Attach the renderer inside the app's actual content viewport, behind the
+      // main WebView. Negative/off-screen placement can cause Android WebView to
+      // skip compositing and return an all-white bitmap on some devices.
+      if(appRoot==null)throw new IOException("Android receipt renderer has no app window");
+      w.setAlpha(1f);w.setX(0);w.setY(0);w.setClickable(false);w.setFocusable(false);
+      w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+      appRoot.addView(w,0,new FrameLayout.LayoutParams(targetWidth,1,Gravity.TOP|Gravity.START));
       final Runnable cleanup=()->{try{if(w.getParent() instanceof ViewGroup)((ViewGroup)w.getParent()).removeView(w);}catch(Exception ignored){}try{w.destroy();}catch(Exception ignored){}};
       WebSettings settings=w.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDefaultTextEncodingName("UTF-8");settings.setUseWideViewPort(false);settings.setLoadWithOverviewMode(false);
       w.setWebViewClient(new WebViewClient(){
@@ -164,8 +165,17 @@ public class MainActivity extends Activity {
          ViewGroup.LayoutParams renderParams=w.getLayoutParams();renderParams.width=targetWidth;renderParams.height=h;w.setLayoutParams(renderParams);
          w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));w.layout(0,0,targetWidth,h);w.setDrawingCacheEnabled(false);
          Bitmap bm=Bitmap.createBitmap(targetWidth,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bm);canvas.drawColor(Color.WHITE);w.draw(canvas);
-         boolean hasInk=false;for(int y=0;y<h&&!hasInk;y+=Math.max(1,h/40))for(int x=0;x<targetWidth;x+=Math.max(1,targetWidth/40)){if(Color.red(bm.getPixel(x,y))<235){hasInk=true;break;}}
-         if(!hasInk){bm.recycle();throw new IOException("Receipt rendered blank. Android WebView produced an empty receipt image.");}
+         // Inspect a dense sample across the bitmap. A coarse 40x40 grid can
+         // miss narrow thermal text and incorrectly classify a valid receipt as blank.
+         int inkSamples=0;
+         for(int y=0;y<h&&inkSamples<8;y+=2){
+          for(int x=0;x<targetWidth&&inkSamples<8;x+=2){
+           int color=bm.getPixel(x,y);
+           int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;
+           if(Color.alpha(color)>0&&gray<245)inkSamples++;
+          }
+         }
+         if(inkSamples<8){bm.recycle();throw new IOException("Receipt image is empty after WebView capture. The receipt preview did not paint any visible content.");}
          rendered[0]=bm;
         }catch(Exception e){failure[0]=e;}finally{cleanup.run();latch.countDown();}
        }
@@ -175,8 +185,14 @@ public class MainActivity extends Activity {
         view.postDelayed(()->{if(!captured)capture();},5000);
        }
        @Override public void onPageFinished(WebView view,String url){
-        // Give inline styles and layout a moment to settle before rasterizing.
-        view.postDelayed(()->capture(),900);
+        // Wait for WebView's compositor to commit the loaded receipt before drawing.
+        if(Build.VERSION.SDK_INT>=23){
+         view.postVisualStateCallback(SystemClock.uptimeMillis(),new WebView.VisualStateCallback(){
+          @Override public void onComplete(long requestId){view.postDelayed(()->capture(),350);}
+         });
+        }else{
+         view.postDelayed(()->capture(),1200);
+        }
        }
        @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame()){failure[0]=new IOException("Receipt page failed to render: "+error.getDescription());if(!captured){captured=true;cleanup.run();latch.countDown();}}}
       });

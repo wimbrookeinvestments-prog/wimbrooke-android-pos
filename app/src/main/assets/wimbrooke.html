@@ -47,7 +47,41 @@
     .thermal-mono {
       font-family: "Courier New", Courier, monospace;
     }
-  </style>
+  
+/* Wimbrooke adaptive layout: phone, tablet and desktop */
+@media(max-width:699px){
+  #main-scroll{padding-left:12px!important;padding-right:12px!important;padding-bottom:max(5rem,env(safe-area-inset-bottom))!important}
+  #main-scroll .grid.grid-cols-2{grid-template-columns:minmax(0,1fr)!important}
+  #main-scroll .grid.grid-cols-3{grid-template-columns:minmax(0,1fr)!important}
+  #main-scroll .wp-pos-catalogue .grid.grid-cols-2{grid-template-columns:minmax(0,1fr)!important}
+  #main-scroll section,#main-scroll .rounded-2xl{min-width:0}
+  #main-scroll button,#main-scroll input,#main-scroll select,#main-scroll textarea{max-width:100%;min-width:0}
+  #modal-backdrop{align-items:flex-start!important;justify-content:center!important;padding: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important}
+  #modal-card{width:100%!important;max-width:560px!important;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;border-radius:16px!important}
+  #modal-card>div{min-width:0}
+  #modal-card #wimbrooke-receipt-paper{width:min(100%,420px)!important;max-width:100%!important}
+  #modal-card .overflow-y-auto{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #toast{top:auto!important;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px))!important;max-width:calc(100vw - 24px)!important;white-space:normal!important;text-align:center!important;z-index:120!important}
+}
+@media(min-width:700px) and (max-width:1099px){
+  #main-scroll{padding-left:clamp(16px,3vw,28px)!important;padding-right:clamp(16px,3vw,28px)!important}
+  #main-scroll .grid.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main-scroll .grid.grid-cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modal-card{width:min( min(720px, calc(100vw - 32px)), 100%)!important;max-width:720px!important;max-height:94dvh!important}
+  #toast{max-width:min(560px,calc(100vw - 32px))}
+}
+@media(min-width:1100px){
+  #main-scroll{padding-left:clamp(24px,4vw,56px)!important;padding-right:clamp(24px,4vw,56px)!important}
+  #main-scroll .grid.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main-scroll .grid.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modal-card{max-width:760px!important;max-height:94dvh!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #modal-card{max-height:calc(100dvh - 8px)!important}
+  #modal-backdrop{padding:4px!important}
+  #main-scroll{padding-bottom:16px!important}
+}
+</style>
 <style>/* Wimbrooke tablet compatibility */html,body{width:100%;height:100%;min-height:100%;overflow:hidden;overscroll-behavior:none}#app-shell{height:100vh;height:100dvh;min-height:0;min-width:0}#main-scroll{min-height:0;min-width:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}button,[role="button"],input,select,textarea{touch-action:manipulation}button{cursor:pointer;-webkit-appearance:none}input,select,textarea{font-size:16px}#wp-login-screen{box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}#wp-login-form{box-sizing:border-box;max-height:calc(100dvh - 32px);overflow-y:auto}@media(min-width:700px){#wp-login-screen{padding:32px}#wp-login-form{max-width:460px;padding:34px 30px}#main-scroll{padding-left:18px!important;padding-right:18px!important}#main-scroll .grid.grid-cols-2{grid-template-columns:repeat(3,minmax(0,1fr))}#main-scroll button,#main-scroll select,#main-scroll input{min-height:40px}}@media(min-width:700px) and (orientation:landscape){#main-scroll:has(.wp-pos-catalogue){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);align-content:start;align-items:start;gap:14px}#main-scroll:has(.wp-pos-catalogue)>.wp-pos-summary,#main-scroll:has(.wp-pos-catalogue)>.wp-pos-wallets,#main-scroll:has(.wp-pos-catalogue)>section:not(.wp-pos-catalogue):not(.wp-pos-cart){grid-column:1/-1}#main-scroll:has(.wp-pos-catalogue)>.wp-pos-catalogue{grid-column:1;grid-row:3}#main-scroll:has(.wp-pos-catalogue)>.wp-pos-cart{grid-column:2;grid-row:3/span 8;position:sticky;top:8px;max-height:calc(100dvh - 150px);overflow:auto}.wp-cashier-workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);align-items:start;gap:14px}.wp-cashier-workspace>.wp-cashier-header{grid-column:1/-1}.wp-cashier-workspace>.wp-cashier-catalogue{grid-column:1}.wp-cashier-workspace>.wp-cashier-cart{grid-column:2;position:sticky;top:8px;max-height:calc(100dvh - 150px);overflow:auto}}@media(min-width:700px) and (orientation:portrait){.wp-cashier-workspace .wp-cashier-catalogue .grid.grid-cols-2{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:699px){#main-scroll{padding-bottom:max(5rem,env(safe-area-inset-bottom))!important}}</style></head>
 <body>
 

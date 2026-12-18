@@ -32,10 +32,6 @@ const output = html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi, (who
 });
 fs.writeFileSync(htmlPath, output, 'utf8');
 
-// Tailwind's CDN build is generated at build time and may use syntax newer than WebView 66.
-const tailwindPath = path.join('app', 'src', 'main', 'assets', 'vendor', 'tailwind.js');
-if (fs.existsSync(tailwindPath)) {
-  const source = fs.readFileSync(tailwindPath, 'utf8');
-  fs.writeFileSync(tailwindPath, transpile(source, tailwindPath), 'utf8');
-}
-console.log('WebView 66 compatibility: transpiled ' + transformed + ' inline application scripts and Tailwind.');
+// Keep the upstream Tailwind browser runtime byte-for-byte intact. Babel rewriting
+// this generated CDN bundle caused a syntax error during Android 9 startup.
+console.log('WebView 66 compatibility: transpiled ' + transformed + ' inline application scripts only the inline application scripts.');

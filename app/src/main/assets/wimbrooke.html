@@ -2794,13 +2794,26 @@ async function printThermalReceipt(id){
   printStyle.textContent='#wimbrooke-receipt-paper{margin:0!important;max-width:none!important;box-shadow:none!important;overflow:visible!important;break-inside:avoid!important}#wimbrooke-receipt-paper *{box-sizing:border-box!important}';
   clone.insertBefore(printStyle,clone.firstChild);
   Object.assign(clone.style,{width:cssWidth+'px',minWidth:cssWidth+'px',maxWidth:cssWidth+'px',height:'auto',margin:'0',boxShadow:'none',boxSizing:'border-box',overflow:'visible'});
-  const result=wpBluetoothParse(native.printReceiptHtml(clone.outerHTML,paperWidth,String(cssWidth)));
-  if(!result.ok)throw new Error(result.error||'Could not prepare the original receipt.');
-  wpBluetoothMessage('Preparing the original receipt layout for Bluetooth printing...');
+  if(typeof native.printReceiptHtmlAsync!=='function')throw new Error('Please update Wimbrooke to enable reliable asynchronous receipt printing.');
+  const requestId='wp-print-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  const raw=await new Promise((resolve,reject)=>{
+   window.__wpBluetoothPrintCallbacks=window.__wpBluetoothPrintCallbacks||{};
+   window.__wpBluetoothPrintCallbacks[requestId]=resolve;
+   try{native.printReceiptHtmlAsync(clone.outerHTML,paperWidth,String(cssWidth),requestId);}
+   catch(error){delete window.__wpBluetoothPrintCallbacks[requestId];reject(error);}
+  });
+  const result=wpBluetoothParse(raw);
+  if(!result.ok)throw new Error(result.error||'Could not print the original receipt.');
+  wpBluetoothMessage('Receipt sent to Bluetooth printer.');
  }catch(e){wpBluetoothMessage(e&&e.message?e.message:'Could not prepare the original receipt layout.');}
 }
 function wpBluetoothPrintReceipt(){return printThermalReceipt(state&&state.lastReceipt&&state.lastReceipt.id);}
 
+window.wpBluetoothPrintResult=function(requestId,raw){
+ const callbacks=window.__wpBluetoothPrintCallbacks||{};
+ const resolve=callbacks[requestId];
+ if(resolve){delete callbacks[requestId];resolve(raw);}
+};
 function wpBluetoothNative(){return window.WimbrookeBluetooth||null;}
 function wpBluetoothParse(raw){try{return typeof raw==='string'?JSON.parse(raw):raw||{};}catch(e){return {ok:false,error:'Could not read Bluetooth response.'};}}
 function wpBluetoothMessage(message){if(typeof showToast==='function')showToast(message);else alert(message);}

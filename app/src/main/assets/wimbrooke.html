@@ -51,11 +51,11 @@
 /* Device-safe window: keep Android system bars visible and contain the app inside a rounded frame. */
     *,*::before,*::after{box-sizing:border-box}
     html,body{max-width:100%;overflow:hidden}
-    #app-shell{position:fixed!important;inset:clamp(8px,2.2vw,22px)!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;min-width:0;min-height:0;border-radius:clamp(14px,2.4vw,22px)!important;overflow:hidden!important;box-shadow:0 12px 36px rgba(0,0,0,.32)}
+    #app-shell{position:fixed!important;inset:calc(env(safe-area-inset-top,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px) calc(env(safe-area-inset-bottom,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px)!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;min-width:0;min-height:0;border-radius:clamp(14px,2.4vw,22px)!important;overflow:hidden!important;box-shadow:0 12px 36px rgba(0,0,0,.32)}
     #main-scroll{min-width:0;max-width:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     #main-scroll>*{min-width:0;max-width:100%}
     #main-scroll img,#main-scroll canvas,#main-scroll video{max-width:100%;height:auto}
-    #wp-login-screen{inset:clamp(8px,2.2vw,22px)!important;border-radius:clamp(14px,2.4vw,22px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
+    #wp-login-screen{inset:calc(env(safe-area-inset-top,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px) calc(env(safe-area-inset-bottom,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px)!important;border-radius:clamp(14px,2.4vw,22px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
     #wp-login-form{box-sizing:border-box;max-height:calc(100% - 16px);overflow-y:auto}
     @media (max-height:520px){#wp-login-screen{align-items:flex-start!important;padding:10px!important}#wp-login-form{margin:auto!important}}
   </style></head>

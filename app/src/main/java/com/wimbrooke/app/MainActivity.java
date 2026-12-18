@@ -28,6 +28,7 @@ import javax.crypto.*;
 import javax.crypto.spec.*;
 
 public class MainActivity extends Activity {
+ // Window layout: preserve Android system bars and keep WebView within their safe content area.
  static final String URL="https://wimbrooke-enterprise-api.wimbrooke-investments-pvt-ltd.workers.dev/";
  static final int BT_REQ=91;
  WebView web; FrameLayout appRoot; LinearLayout splashView; long splashStartedAt; boolean pageReady=false; boolean splashFinished=false; final Handler splashHandler=new Handler(Looper.getMainLooper()); android.content.SharedPreferences store; LocalDb localDb; BluetoothSocket socket; BluetoothDevice printer; BroadcastReceiver discoveryReceiver; final java.util.Set<BluetoothDevice> discovered=java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());

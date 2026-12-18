@@ -176,10 +176,22 @@ public class MainActivity extends Activity {
      }catch(Exception e){failure[0]=e;latch.countDown();}
     });
     if(!latch.await(25,java.util.concurrent.TimeUnit.SECONDS)||rendered[0]==null)throw new IOException(failure[0]==null?"Receipt rendering timed out":failure[0].getMessage());
-    Bitmap src=rendered[0];int w=src.getWidth(),h=src.getHeight(),bytesPerRow=(w+7)/8;OutputStream out=socket.getOutputStream();
-    out.write(new byte[]{27,64});
-    for(int y=0;y<h;y+=256){int rows=Math.min(256,h-y);byte[] data=new byte[bytesPerRow*rows];for(int yy=0;yy<rows;yy++)for(int x=0;x<w;x++){int color=src.getPixel(x,y+yy);int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;if(gray<190)data[yy*bytesPerRow+x/8]|=(byte)(0x80>>(x%8));}out.write(new byte[]{29,118,48,0,(byte)(bytesPerRow&255),(byte)((bytesPerRow>>8)&255),(byte)(rows&255),(byte)((rows>>8)&255)});out.write(data);}
-    out.write(new byte[]{10,10,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();
+    Bitmap src=rendered[0];int w=src.getWidth(),h=src.getHeight();OutputStream out=socket.getOutputStream();
+    // Legacy ESC/POS 24-dot bit image is supported by a wider range of
+    // low-cost Bluetooth printers than GS v 0 raster mode.
+    out.write(new byte[]{27,64,27,51,24});
+    for(int y=0;y<h;y+=24){
+     byte[] band=new byte[w*3];
+     for(int x=0;x<w;x++)for(int yy=0;yy<24&&y+yy<h;yy++){
+      int color=src.getPixel(x,y+yy);
+      int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;
+      if(gray<190)band[x*3+(yy/8)]|=(byte)(0x80>>(yy%8));
+     }
+     out.write(new byte[]{27,42,33,(byte)(w&255),(byte)((w>>8)&255)});
+     out.write(band);
+     out.write(10);
+    }
+    out.write(new byte[]{27,50,10,10,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();
    }catch(Exception e){return result(false,e.getMessage()==null?"Receipt printing failed":e.getMessage()).toString();}
   }
  }

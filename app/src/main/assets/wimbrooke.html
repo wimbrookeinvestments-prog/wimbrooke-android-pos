@@ -2808,7 +2808,7 @@ async function printThermalReceipt(id){
   originals.forEach((el,i)=>{const dst=copies[i];if(!dst)return;const cs=getComputedStyle(el);let css='';for(let j=0;j<cs.length;j++){const k=cs[j];css+=k+':'+cs.getPropertyValue(k)+';';}dst.setAttribute('style',(dst.getAttribute('style')||'')+';'+css);if(el instanceof HTMLImageElement&&el.src)dst.setAttribute('src',el.currentSrc||el.src);});
   clone.querySelectorAll('script').forEach(el=>el.remove());
   const printStyle=document.createElement('style');
-  printStyle.textContent='#wimbrooke-receipt-paper{margin:0!important;max-width:none!important;box-shadow:none!important;overflow:visible!important;break-inside:avoid!important}#wimbrooke-receipt-paper *{box-sizing:border-box!important}';
+  printStyle.textContent='#wimbrooke-receipt-paper{margin:0!important;max-width:none!important;box-shadow:none!important;overflow:visible!important;break-inside:avoid!important}#wimbrooke-receipt-paper>*{position:relative!important;left:-12px!important}#wimbrooke-receipt-paper *{box-sizing:border-box!important}';
   clone.insertBefore(printStyle,clone.firstChild);
   Object.assign(clone.style,{width:cssWidth+'px',minWidth:cssWidth+'px',maxWidth:cssWidth+'px',height:'auto',margin:'0',boxShadow:'none',boxSizing:'border-box',overflow:'visible',zoom:String(printZoom)});
   if(typeof native.printReceiptHtmlAsync!=='function')throw new Error('Please update Wimbrooke to enable reliable asynchronous receipt printing.');

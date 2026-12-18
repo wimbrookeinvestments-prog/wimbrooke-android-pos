@@ -2800,7 +2800,7 @@ async function printThermalReceipt(id){
   window.__wimbrookeReceiptForPrint=receipt;
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   await Promise.all(Array.from(paper.querySelectorAll('img')).map(img=>img.complete&&img.naturalWidth>0?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,2500);})));
-  const cssWidth=Math.max(100,Math.min(1200,Math.ceil(paper.getBoundingClientRect().width)));\n  const targetPixelWidth=paperWidth==='58'?384:(paperWidth==='110'?832:576);\n  const printZoom=targetPixelWidth/cssWidth;
+  const cssWidth=Math.max(100,Math.min(1200,Math.ceil(paper.getBoundingClientRect().width)));\n  const targetPixelWidth=paperWidth==='58'?384:(paperWidth==='110'?832:576);\n  const devicePixelRatio=Math.max(1,Number(window.devicePixelRatio)||1);\n  const printZoom=targetPixelWidth/(cssWidth*devicePixelRatio);
   const clone=paper.cloneNode(true),originals=[paper,...paper.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
   originals.forEach((el,i)=>{const dst=copies[i];if(!dst)return;const cs=getComputedStyle(el);let css='';for(let j=0;j<cs.length;j++){const k=cs[j];css+=k+':'+cs.getPropertyValue(k)+';';}dst.setAttribute('style',(dst.getAttribute('style')||'')+';'+css);if(el instanceof HTMLImageElement&&el.src)dst.setAttribute('src',el.currentSrc||el.src);});
   clone.querySelectorAll('script').forEach(el=>el.remove());

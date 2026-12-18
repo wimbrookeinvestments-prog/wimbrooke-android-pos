@@ -2199,8 +2199,10 @@ function customerSalesHiddenKey(){return "wp_customer_sales_hidden_"+String(wpAu
         const logo=new Image();
         await new Promise((resolve,reject)=>{logo.onload=resolve;logo.onerror=reject;logo.src=LOGO_DATA_URL;});
         const canvas=document.createElement("canvas");canvas.width=720;canvas.height=480;
-        canvas.getContext("2d").drawImage(logo,0,0,720,480);
-        doc.addImage(canvas.toDataURL("image/png"),"PNG",12,7,27,19);
+        const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas 2D context unavailable");
+        ctx.drawImage(logo,0,0,720,480);
+        const logoPng=canvas.toDataURL("image/png");if(!logoPng||logoPng.length<100)throw new Error("Receipt report logo could not be encoded");
+        doc.addImage(logoPng,"PNG",12,7,27,19);
       }catch(e){}
       doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);
       doc.text(company.name||"Wimbrooke Investments Pvt Ltd",45,14);
@@ -2672,7 +2674,7 @@ function createBusinessPdf(p){
  const company=p.company||{},bank=p.banking||{};
  const title=p.type==='QUOTE'?'QUOTATION':'INVOICE';
  let y=12;
- try{const logo=document.getElementById('app-logo-img');if(logo&&logo.complete&&logo.naturalWidth){const canvas=document.createElement('canvas');canvas.width=480;canvas.height=320;canvas.getContext('2d').drawImage(logo,0,0,480,320);doc.addImage(canvas.toDataURL('image/png'),'PNG',left,y,25,23);}else{doc.addImage(LOGO_DATA_URL,'SVG',left,y,25,23);}}catch(e){doc.setFillColor(9,13,22);doc.ellipse(left+12,y+11,12,10,'F');doc.setDrawColor(0,34,238);doc.setLineWidth(1.4);doc.ellipse(left+12,y+11,12,10,'S');text('W',left+4,y+15,14,'bold',C.white);text('P',left+15,y+16,12,'bold',[0,34,238]);}
+ try{const logo=document.getElementById('app-logo-img');if(logo&&logo.complete&&logo.naturalWidth){const canvas=document.createElement('canvas');canvas.width=480;canvas.height=320;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas 2D context unavailable');ctx.drawImage(logo,0,0,480,320);const logoPng=canvas.toDataURL('image/png');if(!logoPng||logoPng.length<100)throw new Error('Document logo could not be encoded');doc.addImage(logoPng,'PNG',left,y,25,23);}else{doc.addImage(LOGO_DATA_URL,'SVG',left,y,25,23);}}catch(e){doc.setFillColor(9,13,22);doc.ellipse(left+12,y+11,12,10,'F');doc.setDrawColor(0,34,238);doc.setLineWidth(1.4);doc.ellipse(left+12,y+11,12,10,'S');text('W',left+4,y+15,14,'bold',C.white);text('P',left+15,y+16,12,'bold',[0,34,238]);}
  text('Wimbrooke Investments Pvt Ltd',43,18,14,'bold');
  text('T/A PRIME DRY CLEANERS',43,24,10,'bold',C.brand);
  text('TIN: '+safe(company.tin||'2000873930'),43,30,8,'bold');

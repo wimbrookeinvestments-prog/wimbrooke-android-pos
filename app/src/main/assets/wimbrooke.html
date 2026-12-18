@@ -2809,6 +2809,7 @@ async function printThermalReceipt(id){
 }
 function wpBluetoothPrintReceipt(){return printThermalReceipt(state&&state.lastReceipt&&state.lastReceipt.id);}
 
+// Async native print completion callback; keeps the receipt UI responsive.
 window.wpBluetoothPrintResult=function(requestId,raw){
  const callbacks=window.__wpBluetoothPrintCallbacks||{};
  const resolve=callbacks[requestId];

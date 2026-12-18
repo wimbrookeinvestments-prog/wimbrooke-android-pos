@@ -1,4 +1,5 @@
 name: Android APK
+# Rebuild after bundled UI and native bridge updates.
 on:
   push:
     branches: [main]

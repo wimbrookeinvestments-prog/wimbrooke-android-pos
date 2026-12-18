@@ -1,5 +1,4 @@
 name: Android APK
-# Build responsive UI, stable Bluetooth device history, and asynchronous receipt renderer on every main push.
 on:
   push:
     branches: [main]
@@ -26,7 +25,6 @@ jobs:
       - name: Bundle offline web dependencies
         run: |
           mkdir -p app/src/main/assets/vendor/webfonts
-          curl -fLsS https://cdn.tailwindcss.com -o app/src/main/assets/vendor/tailwind.js
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css -o /tmp/fontawesome.css
           sed 's#../webfonts/#file:///android_asset/vendor/webfonts/#g' /tmp/fontawesome.css > app/src/main/assets/vendor/fontawesome.css
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-solid-900.woff2 -o app/src/main/assets/vendor/webfonts/fa-solid-900.woff2
@@ -34,6 +32,10 @@ jobs:
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-brands-400.woff2 -o app/src/main/assets/vendor/webfonts/fa-brands-400.woff2
           curl -fLsS https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js -o app/src/main/assets/vendor/xlsx.full.min.js
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/vendor/jspdf.umd.min.js
+      - name: Compile Tailwind CSS for legacy Android WebView
+        run: |
+          npm install --no-save tailwindcss@3.4.17
+          npx tailwindcss -c tailwind.config.cjs -i app/src/main/assets/vendor/tailwind.input.css -o app/src/main/assets/vendor/tailwind.css --minify
       - name: Transpile app JavaScript for Android 9 WebView
         run: |
           npm install --no-save @babel/core @babel/preset-env

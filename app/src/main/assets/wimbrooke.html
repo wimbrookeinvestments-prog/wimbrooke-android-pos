@@ -57,7 +57,19 @@
     #main-scroll img,#main-scroll canvas,#main-scroll video{max-width:100%;height:auto}
     #wp-login-screen{inset:calc(env(safe-area-inset-top,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px) calc(env(safe-area-inset-bottom,0px) + clamp(8px,2.2vw,22px)) clamp(8px,2.2vw,22px)!important;border-radius:clamp(14px,2.4vw,22px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
     #wp-login-form{box-sizing:border-box;max-height:calc(100% - 16px);overflow-y:auto}
-    @media (max-height:520px){#wp-login-screen{align-items:flex-start!important;padding:10px!important}#wp-login-form{margin:auto!important}}
+    /* Responsive login layout for phones, tablets and landscape screens. */
+    #wp-login-screen{width:auto;min-width:0;min-height:0}
+    #wp-login-form{width:min(100%,420px)!important;max-width:420px!important;margin:auto!important;flex:0 1 420px}
+    #wp-first-admin-form{width:min(100%,420px)!important;max-width:420px!important;margin:14px auto 0!important}
+    @media (min-width:700px){
+      #wp-login-screen{padding:clamp(24px,5vh,56px)!important}
+      #wp-login-form{width:min(92vw,460px)!important;max-width:460px!important;padding:34px 32px!important;border-radius:24px!important}
+      #wp-first-admin-form{width:min(92vw,460px)!important;max-width:460px!important;padding:28px 32px!important}
+    }
+    @media (max-height:520px){
+      #wp-login-screen{align-items:flex-start!important;padding:12px!important}
+      #wp-login-form{margin:auto!important;max-height:calc(100% - 24px);overflow-y:auto}
+    }
   </style></head>
 <body>
 

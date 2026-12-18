@@ -2832,9 +2832,10 @@ async function printThermalReceipt(id){
   const requestId='wp-print-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   const raw=await new Promise((resolve,reject)=>{
    window.__wpBluetoothPrintCallbacks=window.__wpBluetoothPrintCallbacks||{};
-   window.__wpBluetoothPrintCallbacks[requestId]=resolve;
+   const timer=setTimeout(()=>{delete window.__wpBluetoothPrintCallbacks[requestId];reject(new Error('Receipt rendering took too long. Keep the app open and try again.'));},35000);
+   window.__wpBluetoothPrintCallbacks[requestId]=value=>{clearTimeout(timer);resolve(value);};
    try{native.printReceiptHtmlAsync(clone.outerHTML,paperWidth,String(cssWidth),requestId);}
-   catch(error){delete window.__wpBluetoothPrintCallbacks[requestId];reject(error);}
+   catch(error){clearTimeout(timer);delete window.__wpBluetoothPrintCallbacks[requestId];reject(error);}
   });
   const result=wpBluetoothParse(raw);
   if(!result.ok)throw new Error(result.error||'Could not print the original receipt.');

@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
       // while still producing a blank bitmap on some Android WebView versions.
       View decor=getWindow().getDecorView();
       if(!(decor instanceof ViewGroup))throw new IOException("Android receipt renderer could not attach to the app window");
-      w.setAlpha(0f);w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+      w.setAlpha(1f);w.setX(-targetWidth-32);w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
       ((ViewGroup)decor).addView(w,new FrameLayout.LayoutParams(targetWidth,1,Gravity.TOP|Gravity.START));
       final Runnable cleanup=()->{try{if(w.getParent() instanceof ViewGroup)((ViewGroup)w.getParent()).removeView(w);}catch(Exception ignored){}try{w.destroy();}catch(Exception ignored){}};
       WebSettings settings=w.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDefaultTextEncodingName("UTF-8");settings.setUseWideViewPort(false);settings.setLoadWithOverviewMode(false);
@@ -154,19 +154,20 @@ public class MainActivity extends Activity {
        private boolean captured=false;
        private void capture(){
         if(captured)return;captured=true;
-        w.evaluateJavascript("(function(){return Math.max(document.body?document.body.scrollHeight:0,document.documentElement?document.documentElement.scrollHeight:0,document.body?document.body.offsetHeight:0)})()",value->{
-         try{
-          int docHeight=1;try{docHeight=(int)Math.ceil(Double.parseDouble(value.replace("\"","")));}catch(Exception ignored){}
-          w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-          int h=Math.max(1,Math.min(12000,Math.max(docHeight,w.getMeasuredHeight())));
-          if(h<=1)throw new IOException("Receipt HTML rendered with no height");
-          ViewGroup.LayoutParams renderParams=w.getLayoutParams();renderParams.width=targetWidth;renderParams.height=h;w.setLayoutParams(renderParams);w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));w.layout(0,0,targetWidth,h);w.setDrawingCacheEnabled(false);
-          Bitmap bm=Bitmap.createBitmap(targetWidth,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bm);canvas.drawColor(Color.WHITE);w.draw(canvas);
-          boolean hasInk=false;for(int y=0;y<h&&!hasInk;y+=Math.max(1,h/40))for(int x=0;x<targetWidth;x+=Math.max(1,targetWidth/40)){if(Color.red(bm.getPixel(x,y))<235){hasInk=true;break;}}
-          if(!hasInk){bm.recycle();throw new IOException("Receipt rendered blank. Check the receipt HTML/template sent by the web app.");}
-          rendered[0]=bm;
-         }catch(Exception e){failure[0]=e;}finally{cleanup.run();latch.countDown();}
-        });
+        try{
+         // Avoid waiting for evaluateJavascript: some Android WebView versions
+         // never deliver its callback for a hidden receipt-rendering WebView.
+         w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+         int contentHeight=(int)Math.ceil(w.getContentHeight()*w.getScale());
+         int h=Math.max(1,Math.min(12000,Math.max(contentHeight,w.getMeasuredHeight())));
+         if(h<=1)throw new IOException("Receipt page loaded but Android WebView reported zero content height");
+         ViewGroup.LayoutParams renderParams=w.getLayoutParams();renderParams.width=targetWidth;renderParams.height=h;w.setLayoutParams(renderParams);
+         w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));w.layout(0,0,targetWidth,h);w.setDrawingCacheEnabled(false);
+         Bitmap bm=Bitmap.createBitmap(targetWidth,h,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(bm);canvas.drawColor(Color.WHITE);w.draw(canvas);
+         boolean hasInk=false;for(int y=0;y<h&&!hasInk;y+=Math.max(1,h/40))for(int x=0;x<targetWidth;x+=Math.max(1,targetWidth/40)){if(Color.red(bm.getPixel(x,y))<235){hasInk=true;break;}}
+         if(!hasInk){bm.recycle();throw new IOException("Receipt rendered blank. Android WebView produced an empty receipt image.");}
+         rendered[0]=bm;
+        }catch(Exception e){failure[0]=e;}finally{cleanup.run();latch.countDown();}
        }
        @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){
         // Some Android WebView versions fail to deliver onPageFinished for an

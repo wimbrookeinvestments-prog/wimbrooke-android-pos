@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
          // never deliver its callback for a hidden receipt-rendering WebView.
          w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
          int contentHeight=(int)Math.ceil(w.getContentHeight()*w.getScale());
-         int h=Math.max(1,Math.min(12000,Math.max(contentHeight,w.getMeasuredHeight())));
+         int h=Math.max(1,Math.min(12000,contentHeight>0?contentHeight:w.getMeasuredHeight()));
          if(h<=1)throw new IOException("Receipt page loaded but Android WebView reported zero content height");
          ViewGroup.LayoutParams renderParams=w.getLayoutParams();renderParams.width=targetWidth;renderParams.height=h;w.setLayoutParams(renderParams);
          w.measure(View.MeasureSpec.makeMeasureSpec(targetWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));w.layout(0,0,targetWidth,h);w.setDrawingCacheEnabled(false);
@@ -177,6 +177,19 @@ public class MainActivity extends Activity {
           }
          }
          if(inkSamples<8){bm.recycle();throw new IOException("Receipt image is empty after WebView capture. The receipt preview did not paint any visible content.");}
+         // Crop the WebView's trailing viewport/blank page area. Keep every printed
+         // row (including the footer) and a small finishing margin for the cutter.
+         int lastInk=-1;
+         for(int yy=h-1;yy>=0&&lastInk<0;yy--){
+          for(int xx=0;xx<targetWidth;xx++){
+           int color=bm.getPixel(xx,yy);
+           int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;
+           if(Color.alpha(color)>0&&gray<245){lastInk=yy;break;}
+          }
+         }
+         if(lastInk<0){bm.recycle();throw new IOException("Receipt image contains no printable content.");}
+         int croppedHeight=Math.min(h,Math.max(1,lastInk+17));
+         if(croppedHeight<h){Bitmap trimmed=Bitmap.createBitmap(bm,0,0,targetWidth,croppedHeight);bm.recycle();bm=trimmed;}
          rendered[0]=bm;
         }catch(Exception e){failure[0]=e;}finally{cleanup.run();latch.countDown();}
        }

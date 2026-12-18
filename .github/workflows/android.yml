@@ -34,6 +34,10 @@ jobs:
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-brands-400.woff2 -o app/src/main/assets/vendor/webfonts/fa-brands-400.woff2
           curl -fLsS https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js -o app/src/main/assets/vendor/xlsx.full.min.js
           curl -fLsS https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/vendor/jspdf.umd.min.js
+      - name: Transpile app JavaScript for Android 9 WebView
+        run: |
+          npm install --no-save @babel/core @babel/preset-env
+          node scripts/transpile-webview.js
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4

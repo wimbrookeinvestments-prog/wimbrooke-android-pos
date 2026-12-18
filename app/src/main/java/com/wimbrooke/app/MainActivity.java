@@ -180,15 +180,18 @@ public class MainActivity extends Activity {
          // Crop the WebView's trailing viewport/blank page area. Keep every printed
          // row (including the footer) and a small finishing margin for the cutter.
          int lastInk=-1;
+         // Ignore faint paper texture/ghost pixels below the actual receipt text.
+         // A printed row must contain at least two genuinely dark pixels.
          for(int yy=h-1;yy>=0&&lastInk<0;yy--){
+          int darkPixels=0;
           for(int xx=0;xx<targetWidth;xx++){
            int color=bm.getPixel(xx,yy);
            int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;
-           if(Color.alpha(color)>0&&gray<245){lastInk=yy;break;}
+           if(Color.alpha(color)>0&&gray<215&&++darkPixels>=2){lastInk=yy;break;}
           }
          }
          if(lastInk<0){bm.recycle();throw new IOException("Receipt image contains no printable content.");}
-         int croppedHeight=Math.min(h,Math.max(1,lastInk+17));
+         int croppedHeight=Math.min(h,Math.max(1,lastInk+6));
          if(croppedHeight<h){Bitmap trimmed=Bitmap.createBitmap(bm,0,0,targetWidth,croppedHeight);bm.recycle();bm=trimmed;}
          rendered[0]=bm;
         }catch(Exception e){failure[0]=e;}finally{cleanup.run();latch.countDown();}
@@ -223,13 +226,13 @@ public class MainActivity extends Activity {
      for(int x=0;x<w;x++)for(int yy=0;yy<24&&y+yy<h;yy++){
       int color=src.getPixel(x,y+yy);
       int gray=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000;
-      if(gray<190)band[x*3+(yy/8)]|=(byte)(0x80>>(yy%8));
+      if(gray<215)band[x*3+(yy/8)]|=(byte)(0x80>>(yy%8));
      }
      out.write(new byte[]{27,42,33,(byte)(w&255),(byte)((w>>8)&255)});
      out.write(band);
      out.write(10);
     }
-    out.write(new byte[]{27,50,10,10,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();
+    out.write(new byte[]{27,50,10,29,86,0});out.flush();src.recycle();return result(true,null).toString();
    }catch(Exception e){return result(false,e.getMessage()==null?"Receipt printing failed":e.getMessage()).toString();}
   }
  }

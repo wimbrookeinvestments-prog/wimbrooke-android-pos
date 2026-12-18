@@ -110,6 +110,15 @@
     </form>
   </section>
   <script>
+  // Android System WebView versions used by older phones/tablets do not implement structuredClone.
+  // The application state is JSON data, so provide a compatible deep-clone fallback before login runs.
+  if (typeof window.structuredClone !== "function") {
+    window.structuredClone = function(value) {
+      if (value === undefined) return undefined;
+      if (value === null || typeof value !== "object") return value;
+      return JSON.parse(JSON.stringify(value));
+    };
+  }
   window.addEventListener("error",function(event){try{var detail=String(event.message||"JavaScript startup error");if(event.filename)detail+=" | "+String(event.filename).split("/").slice(-2).join("/");if(event.lineno)detail+=":"+event.lineno;if(event.colno)detail+=":"+event.colno;if(event.error&&event.error.stack)detail+=" | "+String(event.error.stack).slice(0,180);window.__wpBootError=detail;var box=document.getElementById("wp-login-error");if(box){box.textContent="App startup diagnostic: "+detail.slice(0,240);box.style.display="block";}}catch(_){}});window.addEventListener("unhandledrejection",function(event){try{var reason=event.reason,detail=String(reason&&reason.stack||reason&&reason.message||reason||"Unhandled startup promise");window.__wpBootError=detail;var box=document.getElementById("wp-login-error");if(box){box.textContent="App startup diagnostic: "+detail.slice(0,240);box.style.display="block";}}catch(_){}});
     async function wpCheckFirstAdminSetup(){var f=document.getElementById("wp-first-admin-form");if(!f)return;try{var r=await fetch("/api/setup/status",{cache:"no-store"});if(!r.ok)return;var d=await r.json();if(d&&d.initialized===false)f.style.display="block";}catch(e){}}
   async function wpCreateFirstAdmin(e){if(e)e.preventDefault();var b=document.getElementById("wp-first-admin-submit"),err=document.getElementById("wp-first-admin-error"),name=document.getElementById("wp-first-admin-name"),user=document.getElementById("wp-first-admin-user"),pass=document.getElementById("wp-first-admin-pass");if(!b||!name||!user||!pass)return false;if(err){err.style.display="none";err.textContent="";}b.disabled=true;b.textContent="CREATING...";try{var r=await fetch("/api/setup/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName:name.value.trim(),username:user.value.trim(),password:pass.value})});var d=await r.json().catch(function(){return {};});if(!r.ok||!d.ok)throw new Error(d.error||"Administrator setup failed.");var login=document.getElementById("wp-login-identifier");if(login)login.value=user.value.trim();pass.value="";var f=document.getElementById("wp-first-admin-form");if(f)f.style.display="none";var msg=document.getElementById("wp-login-error");if(msg){msg.textContent="Administrator created. Sign in with your new username and password.";msg.style.display="block";msg.style.color="#a7f3d0";}var lp=document.getElementById("wp-login-password");if(lp)lp.focus();}catch(x){if(err){err.textContent=x.message||"Setup failed.";err.style.display="block";}}finally{b.disabled=false;b.textContent="CREATE TEST ADMINISTRATOR";}return false;}

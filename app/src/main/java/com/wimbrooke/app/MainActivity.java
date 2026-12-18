@@ -148,7 +148,8 @@ public class MainActivity extends Activity {
       if(appRoot==null)throw new IOException("Android receipt renderer has no app window");
       w.setAlpha(1f);w.setX(0);w.setY(0);w.setClickable(false);w.setFocusable(false);
       w.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-      int initialViewportHeight=Math.max(600,getResources().getDisplayMetrics().heightPixels);\n      appRoot.addView(w,0,new FrameLayout.LayoutParams(targetWidth,initialViewportHeight,Gravity.TOP|Gravity.START));
+      int initialViewportHeight=Math.max(600,getResources().getDisplayMetrics().heightPixels);
+      appRoot.addView(w,0,new FrameLayout.LayoutParams(targetWidth,initialViewportHeight,Gravity.TOP|Gravity.START));
       final Runnable cleanup=()->{try{if(w.getParent() instanceof ViewGroup)((ViewGroup)w.getParent()).removeView(w);}catch(Exception ignored){}try{w.destroy();}catch(Exception ignored){}};
       WebSettings settings=w.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setDefaultTextEncodingName("UTF-8");settings.setUseWideViewPort(false);settings.setLoadWithOverviewMode(false);
       w.setWebViewClient(new WebViewClient(){

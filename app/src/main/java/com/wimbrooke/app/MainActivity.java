@@ -160,9 +160,13 @@ public class MainActivity extends Activity {
          }catch(Exception e){failure[0]=e;}finally{w.destroy();latch.countDown();}
         });
        }
+       @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){
+        // Some Android WebView versions fail to deliver onPageFinished for an
+        // off-screen renderer. Keep a bounded fallback so printing cannot hang.
+        view.postDelayed(()->{if(!captured)capture();},5000);
+       }
        @Override public void onPageFinished(WebView view,String url){
-        // Avoid VisualStateCallback: some off-screen WebView implementations never
-        // deliver it, leaving the print bridge waiting until its timeout.
+        // Give inline styles and layout a moment to settle before rasterizing.
         view.postDelayed(()->capture(),900);
        }
        @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame()){failure[0]=new IOException("Receipt page failed to render: "+error.getDescription());if(!captured){captured=true;view.destroy();latch.countDown();}}}

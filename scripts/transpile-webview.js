@@ -17,7 +17,6 @@ function transpile(source, filename) {
     compact: false,
     presets: [[presetEnv, {
       targets: { chrome: '66' },
-      bugfixes: true,
       modules: false
     }]]
   });
